@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#fff5e8">
+<title>中原玫瑰金蔥油餅</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fff5e8;--card:#fffdf8;--ink:#5b4636;--soft:#9c8572;--line:#f0dcc4;
+  --green:#4fb58a;--green-d:#378a67;--orange:#ff9f6b;--orange-d:#e57f48;--red:#e86a5c;
+  --font:"Huninn","PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--font);overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{position:fixed;inset:0}
+svg{display:block}
+button{font-family:var(--font);cursor:pointer;border:none;color:var(--ink)}
+/* 固定 390px 寬的設計畫面，整體等比縮放；多出來的高度由中間的牆面吸收 */
+#app{position:fixed;left:50%;top:0;width:390px;height:var(--h,844px);transform-origin:50% 0;transform:translateX(-50%) scale(var(--s,1));
+  display:flex;flex-direction:column;gap:6px;padding:6px;touch-action:none}
+#scene{flex:1;min-height:0;display:flex;flex-direction:column;border-radius:20px;overflow:hidden;border:3px solid #fff;box-shadow:0 0 0 2.5px var(--line)}
+
+/* HUD */
+#hud{display:flex;gap:5px;flex-shrink:0}
+.chip{display:flex;align-items:center;gap:5px;height:36px;background:var(--card);border:2.5px solid var(--line);border-radius:13px;padding:0 10px;font-size:16px;box-shadow:0 3px 0 #f0d9bd;white-space:nowrap}
+.chip.grow{flex:1;justify-content:center}
+.chip .lbl{font-size:12px;color:var(--soft)}
+#hLife{gap:2px;padding:0 7px}
+
+/* 店面（客人區） */
+#shop{position:relative;flex:1;min-height:230px;overflow:hidden;background:#fdf1de}
+#shopBg{position:absolute;left:0;top:0;width:100%;height:auto;pointer-events:none}
+.cslot{position:absolute;bottom:0;width:32%;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.cslot .fig{position:relative;width:96%;aspect-ratio:160/174;z-index:1;margin-bottom:-6px}
+.cslot .fig svg{width:100%;height:100%}
+.cslot.in .fig{animation:walkIn .55s ease}
+@keyframes walkIn{from{transform:translateY(30%);opacity:0}to{transform:none;opacity:1}}
+.cslot.bye .fig{transition:transform .5s,opacity .5s}
+.bub{position:relative;width:96%;margin-bottom:6px;z-index:3;background:#fff;border:2.5px solid var(--line);border-radius:14px;padding:4px 5px 5px;font-size:12px;line-height:1.35;text-align:center;box-shadow:0 3px 0 #f0d9bd}
+.bub:after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-7px;border:7px solid transparent;border-top:8px solid #fff;border-bottom:0}
+.bub .r{display:flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap}
+.bub .tip{background:#ffcf6b;color:#7a5200;border-radius:7px;font-size:10.5px;padding:0 5px;margin-bottom:2px;display:inline-block}
+.bub.rich{border-color:#e8b93c;box-shadow:0 3px 0 #d9a52a}
+.bub.say{font-size:13px;padding:7px 5px}
+.pbar{height:7px;border-radius:999px;background:#f1e2cf;overflow:hidden;margin-top:3px}
+.pbar i{display:block;height:100%;border-radius:999px}
+#counterFront{flex:0 0 31px;position:relative;z-index:2;pointer-events:none;
+  background:linear-gradient(#f9e6cd 0 18%,#e9c39b 18% 100%);border-top:2px solid #fff;border-bottom:2px solid #fff}
+.glow{position:absolute;left:6%;right:6%;bottom:0;height:120px;z-index:0;border-radius:50% 50% 0 0;background:radial-gradient(ellipse at 50% 100%,rgba(255,207,107,.75),rgba(255,207,107,0) 70%);animation:twinkle 1.2s ease-in-out infinite alternate}
+@keyframes twinkle{from{opacity:.5}to{opacity:1}}
+
+/* 工作台（廚房） */
+#kitchen{position:relative;flex:0 0 437px;overflow:hidden;
+  background:linear-gradient(#eef3f2 0 7.4%,#d8e2e0 7.4% 8.2%,transparent 8.2%),repeating-linear-gradient(90deg,#f3d2ac 0 48px,#efcaa1 48px 50px);}
+.obj{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+.obj>svg,.obj .art{width:100%;flex:1;min-height:0}
+.obj .name{font-size:12px;background:rgba(255,253,246,.92);border-radius:8px;padding:0 7px;margin-top:2px;white-space:nowrap}
+.tok{touch-action:none;cursor:grab}
+.hot{outline:3px dashed #ff8a3d;outline-offset:2px;border-radius:16px;background:rgba(255,200,120,.25)}
+.ghost{position:fixed;left:0;top:0;pointer-events:none;z-index:50;opacity:.9;transform-origin:0 0;filter:drop-shadow(0 6px 4px rgba(0,0,0,.25))}
+
+#oDough{left:2%;top:9%;width:27%;height:22%}
+#oEgg{left:31%;top:9%;width:29%;height:22%}
+#oSoy{left:63%;top:6%;width:15%;height:26%}
+#oChili{left:81%;top:9%;width:17%;height:23%}
+#stove{left:1.5%;top:35%;width:63%;height:43%;justify-content:flex-start}
+#oPlate{left:66%;top:36%;width:33%;height:30%}
+#oBag{left:67%;top:68%;width:31%;height:31%}
+#oTrash{left:2%;top:80%;width:17%;height:19%}
+#note{position:absolute;left:22%;top:81%;width:42%;height:17%;background:#fff7b8;border-radius:4px 4px 10px 4px;box-shadow:0 3px 0 #e2cd6a;padding:5px 8px;font-size:11px;line-height:1.45;transform:rotate(-2deg);pointer-events:none}
+#note b{font-weight:normal;color:var(--orange-d)}
+
+/* 爐台與鍋子 */
+.stovebody{position:absolute;inset:0;background:#5d6670;border-radius:16px;box-shadow:inset 0 -8px 0 #4a525b,0 4px 0 rgba(0,0,0,.12)}
+.stovebody:before{content:"";position:absolute;left:4%;right:4%;top:5%;bottom:18%;background:#3d434a;border-radius:12px}
+.knob{position:absolute;bottom:3%;width:9%;aspect-ratio:1;border-radius:50%;background:#f3f3f3;border:3px solid #c9ced3}
+.knob:after{content:"";position:absolute;left:50%;top:10%;width:3px;height:45%;margin-left:-1.5px;background:#e86a5c;border-radius:2px}
+.knob.on:after{transform:rotate(60deg);transform-origin:50% 100%}
+.panSlot{position:absolute;top:6%;width:46%;height:74%;display:flex;align-items:center;justify-content:center}
+#p0{left:3%}#p1{right:3%}
+.panSlot .panbg{position:absolute;inset:0;width:100%;height:100%}
+.panSlot .flame{opacity:0;transition:opacity .3s}
+.panSlot.cook .flame{opacity:1;animation:flick .25s ease-in-out infinite alternate}
+@keyframes flick{from{transform:scale(1)}to{transform:scale(1.04)}}
+.panSlot .flame{transform-origin:50% 45%}
+.panIn{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;margin-top:-14%}
+.panSlot .empty{position:relative;z-index:1;color:#9aa3ac;font-size:12px;margin-top:-14%}
+
+/* 蔥油餅 */
+.pk{width:var(--s,60px);height:var(--s,60px);border-radius:50%;position:relative;background:radial-gradient(circle at 25% 30%,#6fae3a 0 2px,transparent 3px),radial-gradient(circle at 70% 25%,#6fae3a 0 2px,transparent 3px),radial-gradient(circle at 40% 70%,#6fae3a 0 2px,transparent 3px),radial-gradient(circle at 75% 70%,#6fae3a 0 2px,transparent 3px),radial-gradient(circle at 55% 45%,#6fae3a 0 1.6px,transparent 2.6px),var(--c);box-shadow:inset 0 0 0 3px rgba(0,0,0,.12),0 2px 0 rgba(0,0,0,.15)}
+.pk .e{position:absolute;left:50%;top:50%;width:44%;height:44%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,#ffc83d 0 34%,#fffdf4 38%)}
+.pk .s{position:absolute;inset:0;border-radius:50%;background:repeating-linear-gradient(115deg,transparent 0 8px,rgba(60,28,12,.7) 8px 11px)}
+.pk .h{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 30% 35%,#d33a2c 0 3px,transparent 4px),radial-gradient(circle at 65% 30%,#d33a2c 0 3px,transparent 4px),radial-gradient(circle at 50% 65%,#d33a2c 0 3px,transparent 4px),radial-gradient(circle at 72% 62%,#d33a2c 0 2.5px,transparent 3.5px)}
+.bars{display:flex;gap:3px;width:62px;margin-top:5px}
+.bar{flex:1;height:7px;border-radius:3px;position:relative;overflow:hidden;background:linear-gradient(90deg,#b9bec7 0 36%,#7bc043 36% 86%,#e86a5c 86%)}
+.bar.on{outline:2px solid #ffcf6b}
+.bar i{position:absolute;right:0;top:0;bottom:0;background:#2a2e33}
+.flags{display:flex;gap:2px;justify-content:center;min-height:15px;margin-top:2px}
+
+/* 醬料盤、袋子 */
+.plateWrap{position:relative;width:100%;flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.plateWrap>svg{position:absolute;inset:0;width:100%;height:100%}
+.plateWrap .on{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center}
+.bagWrap{position:relative;width:100%;flex:1;min-height:0}
+.bagWrap>svg{width:100%;height:100%}
+.bagWrap .flags{position:absolute;left:0;right:0;bottom:18%}
+
+/* 提示 */
+#toast{position:fixed;left:50%;top:56px;transform:translate(-50%,-8px);z-index:60;background:#fffdf6;border:3px solid var(--line);border-radius:999px;padding:7px 16px;font-size:14.5px;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;box-shadow:0 3px 0 #ecd2b3}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* 覆蓋畫面 */
+#ov{position:fixed;inset:0;background:rgba(255,245,232,.85);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;z-index:40;padding:12px;overflow:auto}
+.card2{background:var(--card);border:3px solid var(--line);border-radius:24px;padding:18px 16px;max-width:440px;width:100%;display:flex;flex-direction:column;gap:10px;box-shadow:0 6px 0 #ecd2b3;max-height:100%;overflow-y:auto}
+.card2 h1{font-weight:normal;font-size:30px;color:var(--orange-d);letter-spacing:3px;display:flex;align-items:center;justify-content:center;gap:8px}
+.card2 h2{font-weight:normal;text-align:center}
+.card2 p{font-size:13.5px;line-height:1.65}
+.hidden{display:none!important}
+.btn{font-size:18px;padding:12px 16px;border-radius:16px;background:var(--green);color:#fff;box-shadow:0 4px 0 var(--green-d)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--green-d)}
+.best{background:#fff6ea;border-radius:14px;padding:10px 12px;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+.best b{font-weight:normal;font-size:22px;color:var(--orange-d)}
+.res{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.res div{background:#fff6ea;border-radius:14px;padding:8px 10px;text-align:center;font-size:13px;color:var(--soft)}
+.res b{display:block;font-weight:normal;font-size:26px;color:var(--ink)}
+#newRec{align-self:center;background:#e86a5c;color:#fff;border-radius:999px;padding:5px 18px;font-size:17px;letter-spacing:2px;border:3px solid #fff;box-shadow:0 3px 0 #c9554a;animation:pop .6s ease,glowR 1s ease-in-out .6s infinite alternate}
+@keyframes pop{0%{transform:scale(.3) rotate(-8deg);opacity:0}70%{transform:scale(1.15) rotate(2deg)}100%{transform:scale(1)}}
+@keyframes glowR{from{box-shadow:0 3px 0 #c9554a}to{box-shadow:0 3px 0 #c9554a,0 0 0 8px rgba(232,106,92,.2)}}
+.row{display:flex;gap:8px}
+#final{font-size:44px;color:var(--orange-d);text-align:center}
+.note2{font-size:11.5px;color:var(--soft);text-align:center}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="hud">
+    <div class="chip" id="hMoney"></div>
+    <div class="chip" id="hLife"></div>
+    <div class="chip grow"><span class="lbl">出餐</span><span id="hServed">0</span></div>
+  </div>
+
+  <div id="scene">
+  <div id="shop">
+    <svg id="shopBg" viewBox="0 0 400 140" preserveAspectRatio="xMidYMin meet">
+      
+      <rect x="0" y="0" width="400" height="30" fill="#e8876c"/>
+      <path d="M0 30 q12.5 14 25 0 q12.5 14 25 0 q12.5 14 25 0 q12.5 14 25 0 q12.5 14 25 0 q12.5 14 25 0 q12.5 14 25 0 q12.5 14 25 0 q12.5 14 25 0 q12.5 14 25 0 q12.5 14 25 0 q12.5 14 25 0 q12.5 14 25 0 q12.5 14 25 0 q12.5 14 25 0 q12.5 14 25 0Z" fill="#e8876c"/>
+      <path d="M25 30 q12.5 14 25 0 M75 30 q12.5 14 25 0 M125 30 q12.5 14 25 0 M175 30 q12.5 14 25 0 M225 30 q12.5 14 25 0 M275 30 q12.5 14 25 0 M325 30 q12.5 14 25 0 M375 30 q12.5 14 25 0" fill="#fff4e6"/>
+      <rect x="100" y="2" width="200" height="25" rx="12.5" fill="#fffdf6"/>
+      <text x="200" y="20" font-size="15" fill="#c9603f" text-anchor="middle" letter-spacing="1" font-family="Huninn,sans-serif">中原玫瑰金蔥油餅</text>
+      <rect x="40" y="62" width="80" height="64" rx="8" fill="#5b4a3e"/>
+      <rect x="44" y="66" width="72" height="56" rx="5" fill="#3f5a45"/>
+      <text x="80" y="84" font-size="11" fill="#fff" text-anchor="middle" font-family="Huninn,sans-serif">蔥油餅 30</text>
+      <text x="80" y="100" font-size="11" fill="#ffe08a" text-anchor="middle" font-family="Huninn,sans-serif">加蛋 40</text>
+      <text x="80" y="115" font-size="9" fill="#cfe6d4" text-anchor="middle" font-family="Huninn,sans-serif">辣椒 / 醬油</text>
+      <rect x="280" y="56" width="84" height="74" rx="8" fill="#d9eef6" stroke="#f3e2c7" stroke-width="6"/>
+      <rect x="319" y="56" width="6" height="74" fill="#f3e2c7"/>
+      <path d="M150 30 v18 M250 30 v18" stroke="#b07d12" stroke-width="2"/>
+      <ellipse cx="150" cy="60" rx="13" ry="15" fill="#e8584a"/><rect x="143" y="44" width="14" height="4" rx="2" fill="#b07d12"/><rect x="143" y="72" width="14" height="4" rx="2" fill="#b07d12"/><path d="M150 76 v8" stroke="#ffcf6b" stroke-width="2"/>
+      <ellipse cx="250" cy="60" rx="13" ry="15" fill="#e8584a"/><rect x="243" y="44" width="14" height="4" rx="2" fill="#b07d12"/><rect x="243" y="72" width="14" height="4" rx="2" fill="#b07d12"/><path d="M250 76 v8" stroke="#ffcf6b" stroke-width="2"/>
+    </svg>
+    <div class="cslot" id="c0" data-drop="cust0" style="left:1%"></div>
+    <div class="cslot" id="c1" data-drop="cust1" style="left:34%"></div>
+    <div class="cslot" id="c2" data-drop="cust2" style="left:67%"></div>
+  </div>
+  <div id="counterFront"></div>
+
+  <div id="kitchen">
+    <div class="obj tok" id="oDough" data-src="dough"></div>
+    <div class="obj tok" id="oEgg" data-src="egg"></div>
+    <div class="obj tok" id="oSoy" data-src="soy"></div>
+    <div class="obj tok" id="oChili" data-src="chili"></div>
+    <div class="obj" id="stove">
+      <div class="stovebody"></div>
+      <div class="panSlot" id="p0" data-drop="pan0"></div>
+      <div class="panSlot" id="p1" data-drop="pan1"></div>
+      <div class="knob" id="k0" style="left:21%"></div>
+      <div class="knob" id="k1" style="right:21%"></div>
+    </div>
+    <div class="obj" id="oPlate" data-drop="sauce"></div>
+    <div class="obj" id="oBag" data-drop="bag"></div>
+    <div class="obj" id="oTrash" data-drop="trash"></div>
+    <div id="note"><b>作法</b> 麵團放進鍋子，點餅翻面；蛋打在餅上。兩面金黃放醬料盤，刷醬料，再裝袋拿給客人。</div>
+  </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<div id="ov">
+  <div class="card2" id="startCard">
+    <h1 style="font-size:25px;letter-spacing:1px"><span id="logo"></span>中原玫瑰金蔥油餅</h1>
+    <p>客人會點一份蔥油餅：有/無加蛋、辣/不辣。不辣的塗醬油就好；要辣的一定要加辣椒，醬油可加可不加。兩面都煎到金黃（綠色區）才算熟，煎過頭（紅色區）就焦了。</p>
+    <p>蔥油餅 $30、加蛋 $40。丟棄 -$10、丟棄加蛋 -$15。3 位客人氣走就收攤。賺越多，客人越沒耐心。</p>
+    <p>偶爾會出現戴皇冠的富婆：耐心只有一般客人的 2/3，但完成她的餐點可多拿 $50 小費。</p>
+    <div class="best"><span>最高紀錄</span><b id="best1">--</b></div>
+    <button class="btn" id="go">開始營業</button>
+  </div>
+  <div class="card2 hidden" id="endCard">
+    <h2 style="font-size:24px">收攤了！</h2>
+    <div id="newRec" class="hidden">創新高！</div>
+    <div id="final">$0</div>
+    <div class="res"><div>本次出餐<b id="rServed">0</b></div><div>最高紀錄<b id="rBest">$0</b></div></div>
+    <button class="btn" id="again">再玩一次</button>
+  </div>
+</div>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const READY=5,BURN=12,PEOPLE=6;
+let S=null,timer=null,last=0,drag=null,tt=null;
+
+/* ---------- 圖像（全部用 SVG 畫） ---------- */
+const V=(vb,s,attr)=>'<svg viewBox="'+vb+'" preserveAspectRatio="xMidYMax meet"'+(attr||'')+'>'+s+'</svg>';
+const ART={
+  dough:V('0 0 120 80','<ellipse cx="60" cy="70" rx="56" ry="9" fill="rgba(0,0,0,.12)"/><rect x="4" y="30" width="112" height="40" rx="10" fill="#c98b54"/><rect x="10" y="34" width="100" height="30" rx="7" fill="#e0a670"/>'+
+    [[28,40],[60,38],[92,40],[44,52],[76,52]].map(([x,y])=>'<ellipse cx="'+x+'" cy="'+y+'" rx="15" ry="11" fill="#fff4d6" stroke="#e8d3a6" stroke-width="2"/><ellipse cx="'+(x-5)+'" cy="'+(y-4)+'" rx="5" ry="3" fill="#fff"/>').join('')),
+  egg:V('0 0 120 80','<ellipse cx="60" cy="72" rx="56" ry="8" fill="rgba(0,0,0,.12)"/><path d="M6 40 h108 l-6 30 H12z" fill="#b8a48c"/><path d="M6 40 h108 v6 H6z" fill="#cdbba3"/>'+
+    [22,47,73,98].map(x=>'<ellipse cx="'+x+'" cy="34" rx="11" ry="14" fill="#fffaf0" stroke="#e2d5bd" stroke-width="2"/><ellipse cx="'+(x-4)+'" cy="28" rx="3" ry="5" fill="#fff"/>').join('')+
+    [35,60,85].map(x=>'<path d="M'+(x-6)+' 46 q6 -8 12 0" fill="#cdbba3"/>').join('')),
+  soy:V('0 0 60 110','<ellipse cx="30" cy="104" rx="22" ry="5" fill="rgba(0,0,0,.12)"/><rect x="22" y="2" width="16" height="10" rx="3" fill="#d33a2c"/><path d="M23 11h14v10l9 12v62a6 6 0 0 1-6 6H20a6 6 0 0 1-6-6V33l9-12z" fill="#4a2414" stroke="#2a120a" stroke-width="2"/><rect x="16" y="50" width="28" height="30" rx="4" fill="#fff4e0"/><rect x="21" y="56" width="18" height="18" rx="3" fill="#d33a2c"/><text x="30" y="69" font-size="12" fill="#fff" text-anchor="middle" font-family="Huninn,sans-serif">醬</text><path d="M19 36v12" stroke="#fff" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/>'),
+  chili:V('0 0 70 100','<ellipse cx="35" cy="94" rx="28" ry="5" fill="rgba(0,0,0,.12)"/><rect x="10" y="20" width="50" height="10" rx="4" fill="#d9a441"/><path d="M12 30h46v52a10 10 0 0 1-10 10H22a10 10 0 0 1-10-10z" fill="#e8f4f8" opacity=".9" stroke="#bcd8e6" stroke-width="2"/><path d="M15 50h40v32a8 8 0 0 1-8 8H23a8 8 0 0 1-8-8z" fill="#d33a2c"/><circle cx="24" cy="62" r="3" fill="#ff8a6a"/><circle cx="40" cy="70" r="3" fill="#ff8a6a"/><circle cx="32" cy="80" r="2.5" fill="#ff8a6a"/><circle cx="46" cy="58" r="2.5" fill="#ff8a6a"/><path d="M48 4 L44 46" stroke="#c9b59c" stroke-width="5" stroke-linecap="round"/><ellipse cx="44" cy="48" rx="6" ry="4" fill="#c9b59c"/><path d="M15 38 v10" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/>'),
+  plate:'<svg viewBox="0 0 120 90" preserveAspectRatio="xMidYMid meet"><ellipse cx="60" cy="52" rx="58" ry="36" fill="rgba(0,0,0,.1)"/><ellipse cx="60" cy="47" rx="57" ry="36" fill="#fffdf8" stroke="#8fc3dd" stroke-width="4"/><ellipse cx="60" cy="47" rx="42" ry="25" fill="#f4fbfe" stroke="#d6ebf4" stroke-width="2"/><path d="M14 30 q4 -6 10 -9 M96 21 q6 3 10 9" stroke="#8fc3dd" stroke-width="3" fill="none" stroke-linecap="round" stroke-dasharray="2 5"/></svg>',
+  bagEmpty:V('0 0 100 100','<ellipse cx="50" cy="94" rx="42" ry="5" fill="rgba(0,0,0,.12)"/><path d="M10 90 L18 52 H82 L90 90Z" fill="#c9965a" stroke="#8a5a32" stroke-width="2.5" stroke-linejoin="round"/><path d="M18 52 L26 60 H74 L82 52" fill="none" stroke="#8a5a32" stroke-width="2"/><path d="M20 64 h60" stroke="#b5804a" stroke-width="2"/><path d="M38 78 h24" stroke="#8a5a32" stroke-width="2" stroke-linecap="round"/>'),
+  bagFull:V('0 0 100 110','<ellipse cx="50" cy="104" rx="40" ry="5" fill="rgba(0,0,0,.12)"/><path d="M36 30 C36 14 64 14 64 30" stroke="#8a5a32" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="50" cy="34" r="22" fill="#d79a3c" stroke="#a86a22" stroke-width="2"/><circle cx="42" cy="28" r="2" fill="#6fae3a"/><circle cx="57" cy="25" r="2" fill="#6fae3a"/><circle cx="52" cy="35" r="2" fill="#6fae3a"/><path d="M16 34h68l-5 66H21z" fill="#c9965a" stroke="#8a5a32" stroke-width="2.5" stroke-linejoin="round"/><path d="M16 34 L84 34 L83 44 L17 44Z" fill="#b5804a"/><circle cx="50" cy="62" r="11" fill="#fff4e0"/><path d="M45 62 q5 -7 10 0 q-5 7 -10 0Z" fill="#6fae3a"/>'),
+  trash:V('0 0 70 90','<ellipse cx="35" cy="86" rx="27" ry="4" fill="rgba(0,0,0,.12)"/><rect x="28" y="2" width="14" height="7" rx="3" fill="#8f97a2"/><rect x="8" y="8" width="54" height="10" rx="4" fill="#9aa3ad"/><path d="M12 20h46l-4 62a5 5 0 0 1-5 4H21a5 5 0 0 1-5-4z" fill="#c3c9d1"/><path d="M26 28v48M35 28v48M44 28v48" stroke="#9aa3ad" stroke-width="3" stroke-linecap="round"/><rect x="26" y="82" width="18" height="5" rx="2" fill="#6f7782"/>'),
+  pan:'<svg class="panbg" viewBox="0 0 120 110" preserveAspectRatio="xMidYMid meet"><g class="flame"><circle cx="60" cy="48" r="47" fill="#ff7a2c" opacity=".55"/><circle cx="60" cy="48" r="44" fill="#ffc23d" opacity=".6"/></g><circle cx="60" cy="48" r="42" fill="#1f2226"/><circle cx="60" cy="48" r="36" fill="#34383e"/><circle cx="60" cy="48" r="36" fill="none" stroke="#454a51" stroke-width="2"/><rect x="54" y="88" width="12" height="20" rx="5" fill="#1f2226"/><rect x="56" y="96" width="8" height="10" rx="3" fill="#7a5231"/></svg>',
+  heart:'<svg viewBox="0 0 24 24" width="19" height="19"><path d="M12 21 C5 15.5 2 12.5 2 8.5 C2 5.5 4.3 3.5 7 3.5 C9 3.5 10.8 4.6 12 6.4 C13.2 4.6 15 3.5 17 3.5 C19.7 3.5 22 5.5 22 8.5 C22 12.5 19 15.5 12 21 Z" fill="currentColor"/></svg>',
+  coin:'<svg viewBox="0 0 48 48" width="20" height="20"><circle cx="24" cy="24" r="19" fill="#f2b632" stroke="#b07d12" stroke-width="3"/><circle cx="24" cy="24" r="12" fill="none" stroke="#ffe08a" stroke-width="2"/><rect x="21" y="15" width="6" height="18" rx="3" fill="#b07d12"/></svg>',
+  logo:'<svg viewBox="0 0 48 48" width="38" height="38"><circle cx="24" cy="24" r="20" fill="#d79a3c" stroke="#a86a22" stroke-width="2"/><circle cx="24" cy="24" r="14" fill="none" stroke="#a86a22" stroke-opacity=".5" stroke-width="1.5"/><circle cx="16" cy="18" r="2" fill="#6fae3a"/><circle cx="30" cy="15" r="2" fill="#6fae3a"/><circle cx="20" cy="31" r="2" fill="#6fae3a"/><circle cx="32" cy="29" r="2" fill="#6fae3a"/><circle cx="25" cy="23" r="2" fill="#6fae3a"/></svg>'
+};
+const MINI={
+  egg:'<ellipse cx="12" cy="13" rx="7" ry="9" fill="#fffaf0" stroke="#d8c7a4" stroke-width="1.5"/>',
+  soy:'<rect x="9" y="1" width="6" height="4" rx="1" fill="#d33a2c"/><path d="M9 5h6v3l3 3v11a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 22V11l3-3z" fill="#4a2414"/><rect x="7" y="13" width="10" height="6" fill="#fff4e0"/>',
+  chili:'<path d="M7 6 C4 12 7 19 16 22 C20 23 21 21 18 19 C13 16 11 12 11 7Z" fill="#d33a2c"/><path d="M6 7 C6 4 9 3 12 4 L11 8 C9.5 7.3 8 7.3 6 7Z" fill="#5c9a2e"/>'
+};
+const mini=(n,s)=>'<svg viewBox="0 0 24 24" width="'+(s||15)+'" height="'+(s||15)+'">'+MINI[n]+'</svg>';
+
+/* 客人：type 0~5 一般客人、'rich' 富婆；mood: smile/flat/worry/angry/happy */
+function custSVG(type,mood){
+  const rich=type==='rich';
+  const skin=['#ffdcc0','#f6cfa8','#ffe3cf','#eebf96','#f6cfa8','#ffdcc0'][type]||'#ffe3cf';
+  const shirt=['#80cbc4','#f48fb1','#ffcc80','#a5d6a7','#c8b09a','#ce93d8'][type]||'#c2185b';
+  let back='',top='',acc='';
+  const H='#4a3a2c';
+  switch(type){
+    case 0: top='<path d="M37 80 Q35 31 80 31 Q125 31 123 80 Q117 56 94 51 Q86 61 68 58 Q48 58 37 80Z" fill="#5d4037"/>';break;
+    case 1: back='<rect x="32" y="54" width="96" height="92" rx="36" fill="#2b2422"/>';top='<path d="M37 82 Q35 30 80 30 Q125 30 123 82 Q118 52 98 46 Q78 58 52 56 Q42 64 37 82Z" fill="#2b2422"/>';break;
+    case 2: back='<circle cx="80" cy="26" r="17" fill="#8d6e63"/>';top='<path d="M37 80 Q35 33 80 33 Q125 33 123 80 Q115 54 80 50 Q45 54 37 80Z" fill="#8d6e63"/>';break;
+    case 3: top='<path d="M37 80 Q36 50 50 46 L110 46 Q124 50 123 80 Q115 62 80 60 Q45 62 37 80Z" fill="#3e2723"/><path d="M36 62 Q37 24 80 24 Q123 24 124 62Z" fill="#6fa8dc"/><rect x="84" y="55" width="58" height="11" rx="5.5" fill="#4f86bd"/><circle cx="80" cy="25" r="5" fill="#4f86bd"/>';break;
+    case 4: top='<circle cx="42" cy="66" r="12" fill="#dcdcdc"/><circle cx="118" cy="66" r="12" fill="#dcdcdc"/><path d="M58 40 Q80 31 102 40" stroke="#dcdcdc" stroke-width="6" fill="none" stroke-linecap="round"/>';acc='<circle cx="64" cy="81" r="11" fill="none" stroke="#8a7a6a" stroke-width="2.5"/><circle cx="96" cy="81" r="11" fill="none" stroke="#8a7a6a" stroke-width="2.5"/><path d="M75 81h10" stroke="#8a7a6a" stroke-width="2.5"/>';break;
+    case 5: back='<circle cx="80" cy="28" r="15" fill="#e3e3ea"/>';top='<circle cx="46" cy="56" r="13" fill="#e3e3ea"/><circle cx="62" cy="42" r="14" fill="#e3e3ea"/><circle cx="80" cy="37" r="14" fill="#e3e3ea"/><circle cx="98" cy="42" r="14" fill="#e3e3ea"/><circle cx="114" cy="56" r="13" fill="#e3e3ea"/>';acc='<circle cx="64" cy="81" r="10" fill="none" stroke="#b47fbf" stroke-width="2.5"/><circle cx="96" cy="81" r="10" fill="none" stroke="#b47fbf" stroke-width="2.5"/><path d="M74 81h12" stroke="#b47fbf" stroke-width="2.5"/>';break;
+    default:
+      back='<path d="M30 70 Q24 26 80 26 Q136 26 130 70 Q140 110 126 150 L34 150 Q20 110 30 70Z" fill="#f2c14e"/>';
+      top='<path d="M37 84 Q35 30 80 30 Q125 30 123 84 Q118 54 96 48 Q90 60 70 56 Q48 56 37 84Z" fill="#f2c14e"/><path d="M50 30 L54 4 L66 18 L80 0 L94 18 L106 4 L110 30Z" fill="#ffcf6b" stroke="#b07d12" stroke-width="3" stroke-linejoin="round"/><circle cx="80" cy="18" r="4.5" fill="#e0483a"/><circle cx="58" cy="22" r="3" fill="#6fa8dc"/><circle cx="102" cy="22" r="3" fill="#6fa8dc"/>';
+      acc='<circle cx="39" cy="96" r="5" fill="#fff" stroke="#e8d9b0" stroke-width="2"/><circle cx="121" cy="96" r="5" fill="#fff" stroke="#e8d9b0" stroke-width="2"/>';
+  }
+  let s=back;
+  s+='<path d="M16 174 Q18 126 62 118 L98 118 Q142 126 144 174Z" fill="'+shirt+'"/>';
+  if(rich) s+=[64,72,80,88,96].map((x,i)=>'<circle cx="'+x+'" cy="'+(124+Math.abs(i-2)*-2+4)+'" r="4" fill="#fff" stroke="#e8d9b0" stroke-width="1.5"/>').join('');
+  else s+='<path d="M64 118 L80 134 L96 118Z" fill="#fffdf6"/>';
+  s+='<rect x="70" y="102" width="20" height="20" rx="6" fill="'+skin+'"/>';
+  s+='<circle cx="39" cy="82" r="8" fill="'+skin+'"/><circle cx="121" cy="82" r="8" fill="'+skin+'"/>';
+  s+='<circle cx="80" cy="76" r="42" fill="'+(mood==='angry'?'#f7b2a0':skin)+'"/>'+top;
+  if(mood==='happy') s+='<path d="M57 83 q7 -8 14 0 M89 83 q7 -8 14 0" stroke="'+H+'" stroke-width="4" fill="none" stroke-linecap="round"/>';
+  else s+='<circle cx="64" cy="81" r="5" fill="'+H+'"/><circle cx="96" cy="81" r="5" fill="'+H+'"/><circle cx="65.5" cy="79.5" r="1.6" fill="#fff"/><circle cx="97.5" cy="79.5" r="1.6" fill="#fff"/>';
+  if(mood==='angry') s+='<path d="M53 67 L72 74 M107 67 L88 74" stroke="'+H+'" stroke-width="4.5" stroke-linecap="round"/><path d="M126 30 l6 8 l9 -3 l-3 9 l8 5 l-9 3 l3 9 l-9 -3 l-6 8" stroke="#e0483a" stroke-width="4" fill="none" stroke-linejoin="round"/>';
+  if(mood==='worry') s+='<path d="M54 72 L70 66 M106 72 L90 66" stroke="'+H+'" stroke-width="4" stroke-linecap="round"/><path d="M130 52 q-8 10 0 14 q8 -4 0 -14Z" fill="#8fd0ff"/>';
+  s+=acc;
+  if(mood!=='angry') s+='<ellipse cx="53" cy="95" rx="7.5" ry="4.5" fill="#f7a8b8" opacity=".75"/><ellipse cx="107" cy="95" rx="7.5" ry="4.5" fill="#f7a8b8" opacity=".75"/>';
+  if(mood==='happy') s+='<path d="M69 96 q11 13 22 0Z" fill="#7a2a24" stroke="'+H+'" stroke-width="3" stroke-linejoin="round"/><ellipse cx="80" cy="102" rx="5" ry="3" fill="#f28a8a"/>';
+  else if(mood==='smile') s+='<path d="M70 98 q10 9 20 0" stroke="'+H+'" stroke-width="3.5" fill="none" stroke-linecap="round"/>';
+  else if(mood==='flat') s+='<path d="M71 102 h18" stroke="'+H+'" stroke-width="3.5" stroke-linecap="round"/>';
+  else s+='<path d="M70 106 q10 -9 20 0" stroke="'+H+'" stroke-width="3.5" fill="none" stroke-linecap="round"/>';
+  return '<svg viewBox="0 0 160 174" preserveAspectRatio="xMidYMax meet">'+s+'</svg>';
+}
+
+/* ---------- 最高紀錄（只存在這個瀏覽器） ---------- */
+const BEST_KEY='scallion-pancake-best';
+let memBest=null;
+function getBest(){
+  try{const v=localStorage.getItem(BEST_KEY);return v===null?null:Number(v);}catch(e){return memBest;}
+}
+function setBest(v){memBest=v;try{localStorage.setItem(BEST_KEY,String(v));}catch(e){}}
+function showBest(){const b=getBest();$('best1').textContent=b===null?'還沒有紀錄':'$'+b;}
+
+/* ---------- 工具 ---------- */
+function toast(m,ms){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),ms||1300);}
+const burnt=p=>p.c[0]>BURN||p.c[1]>BURN;
+const ready=p=>p.c[0]>=READY&&p.c[1]>=READY&&!burnt(p);
+function col(p){
+  if(burnt(p))return '#33241b';
+  const c=p.c[1-p.down];
+  return c<2.5?'#f2e3bd':c<5?'#e6c47a':c<9?'#d79a3c':'#a86a22';
+}
+
+/* ---------- 遊戲流程 ---------- */
+function start(){
+  S={money:0,lost:0,served:0,t:0,pan:[null,null],sauce:null,bag:null,cust:[null,null,null],target:1,spawnAt:.6,nid:0,over:false};
+  sig={};
+  $('ov').classList.add('hidden');
+  last=performance.now();clearInterval(timer);timer=setInterval(step,100);render();
+}
+function over(){
+  S.over=true;clearInterval(timer);cleanupDrag();
+  $('startCard').classList.add('hidden');$('endCard').classList.remove('hidden');$('ov').classList.remove('hidden');
+  const prev=getBest(),isNew=prev===null||S.money>prev;
+  if(isNew)setBest(S.money);
+  $('final').textContent='$'+S.money;
+  $('rServed').textContent=S.served;
+  $('rBest').textContent='$'+(isNew?S.money:prev);
+  const nr=$('newRec');nr.classList.add('hidden');
+  if(isNew&&(prev!==null||S.money>0)){void nr.offsetWidth;nr.classList.remove('hidden');}
+}
+function step(){
+  const n=performance.now(),dt=Math.min(.25,(n-last)/1000);last=n;
+  if(!S||S.over)return;
+  S.t+=dt;
+  S.pan.forEach(p=>{if(p)p.c[p.down]+=dt;});
+  S.cust.forEach((c,i)=>{
+    if(!c)return;
+    if(c.st==='wait'){c.pat-=dt;if(c.pat<=0){c.st='angry';c.tm=1;S.lost++;toast('客人氣走了！');}}
+    else{c.tm-=dt;if(c.tm<=0)S.cust[i]=null;}
+  });
+  if(S.lost>=3){render();over();return;}
+  const act=S.cust.filter(Boolean).length;
+  if(act===0&&S.spawnAt>S.t+1.2)S.spawnAt=S.t+1.2;
+  if(act<S.target&&S.t>=S.spawnAt){
+    const free=[0,1,2].filter(i=>!S.cust[i]);
+    const i=free[rnd(0,free.length-1)];
+    const rich=Math.random()<.15&&!S.cust.some(x=>x&&x.rich&&x.st==='wait'); /* 富婆：隨機出現，同時最多一位 */
+    const mx=Math.max(10,45-S.money*0.03)*(rich?2/3:1); /* 賺越多，耐心越低；富婆只有 2/3 */
+    S.cust[i]={id:++S.nid,egg:Math.random()<.5,spicy:Math.random()<.5,max:mx,pat:mx,st:'wait',tm:0,rich:rich,p:rich?'rich':rnd(0,PEOPLE-1)};
+    if(rich)toast('富婆來了！耐心很短，完成可得 $50 小費',2500);
+    S.target=rnd(1,3);S.spawnAt=S.t+rnd(3,6);
+  }
+  render();
+}
+
+/* ---------- 畫面 ---------- */
+let sig={};
+function pk(p,flags,size){
+  return '<div class="pk" style="--c:'+col(p)+(size?';--s:'+size+'px':'')+'">'+(p.egg?'<b class="e"></b>':'')+(p.soy?'<b class="s"></b>':'')+(p.chili?'<b class="h"></b>':'')+'</div>'+(flags?flagRow(p):'');
+}
+const flagRow=p=>'<div class="flags">'+(p.egg?mini('egg'):'')+(p.soy?mini('soy'):'')+(p.chili?mini('chili'):'')+'</div>';
+function setOnce(key,el,html){if(sig[key]!==html){sig[key]=html;el.innerHTML=html;return true;}return false;}
+function render(){
+  if(!S)return;
+  $('hMoney').innerHTML=ART.coin+'$'+S.money;
+  let h='';for(let k=0;k<3;k++)h+='<span style="color:'+(k<3-S.lost?'#f47a8a':'#e5d8ca')+'">'+ART.heart+'</span>';
+  setOnce('life',$('hLife'),h);
+  $('hServed').textContent=S.served;
+
+  /* 客人 */
+  for(let i=0;i<3;i++){
+    const c=S.cust[i],el=$('c'+i);
+    if(!c){if(sig['cid'+i]!==0){sig['cid'+i]=0;el.className='cslot';el.innerHTML='';sig['c'+i]='';}continue;}
+    const r=Math.max(0,c.pat/c.max);
+    const mood=c.st==='angry'?'angry':c.st==='happy'?'happy':r>.6?'smile':r>.3?'flat':'worry';
+    if(sig['cid'+i]!==c.id){sig['cid'+i]=c.id;el.className='cslot';void el.offsetWidth;el.className='cslot in';}
+    let bub;
+    if(c.st==='angry')bub='<div class="bub say">等太久了，不買了！</div>';
+    else if(c.st==='happy')bub='<div class="bub say">謝謝，好香喔！</div>';
+    else bub='<div class="bub'+(c.rich?' rich':'')+'">'+(c.rich?'<span class="tip">富婆 小費+$50</span>':'')+
+      '<div class="r">'+(c.egg?mini('egg',14)+'加蛋 $40':'不加蛋 $30')+'</div>'+
+      '<div class="r">'+(c.spicy?mini('chili',14)+'要辣':mini('soy',14)+'不辣，塗醬油')+'</div>'+
+      '<div class="pbar"><i></i></div></div>';
+    if(setOnce('c'+i,el,(c.rich&&c.st==='wait'?'<div class="glow"></div>':'')+bub+'<div class="fig">'+custSVG(c.p,mood)+'</div>')){}
+    const b=el.querySelector('.pbar i');
+    if(b){b.style.width=r*100+'%';b.style.background=r>.5?'#4fb58a':r>.25?'#f3b23e':'#e86a5c';}
+  }
+
+  /* 鍋子 */
+  for(let i=0;i<2;i++){
+    const p=S.pan[i],el=$('p'+i);
+    const html=ART.pan+(p?'<div class="panIn tok" data-src="pan:'+i+'">'+pk(p,0,62)+'<div class="bars"><div class="bar'+(p.down===0?' on':'')+'"><i></i></div><div class="bar'+(p.down===1?' on':'')+'"><i></i></div></div></div>':'<div class="empty">空鍋</div>');
+    setOnce('p'+i,el,html);
+    el.classList.toggle('cook',!!p);
+    $('k'+i).classList.toggle('on',!!p);
+    if(p)el.querySelectorAll('.bar i').forEach((x,j)=>x.style.width=(1-Math.min(p.c[j]/14,1))*100+'%');
+  }
+
+  /* 醬料盤 */
+  setOnce('sauce',$('oPlate'),'<div class="plateWrap">'+ART.plate+(S.sauce?'<div class="on tok" data-src="sauce">'+pk(S.sauce,1,58)+'</div>':'')+'</div><div class="name">醬料盤</div>');
+
+  /* 袋子 */
+  setOnce('bag',$('oBag'),S.bag
+    ?'<div class="bagWrap tok" data-src="bag">'+ART.bagFull+flagRow(S.bag)+'</div><div class="name">已包裝，拿給客人</div>'
+    :'<div class="bagWrap">'+ART.bagEmpty+'</div><div class="name">紙袋</div>');
+}
+function drawStatic(){
+  $('oDough').innerHTML=ART.dough+'<div class="name">麵團</div>';
+  $('oEgg').innerHTML=ART.egg+'<div class="name">雞蛋</div>';
+  $('oSoy').innerHTML=ART.soy+'<div class="name">醬油</div>';
+  $('oChili').innerHTML=ART.chili+'<div class="name">辣椒</div>';
+  $('oTrash').innerHTML=ART.trash+'<div class="name">垃圾桶</div>';
+  $('logo').innerHTML=ART.logo;
+  for(let i=0;i<2;i++)$('p'+i).innerHTML=ART.pan+'<div class="empty">空鍋</div>';
+  $('oPlate').innerHTML='<div class="plateWrap">'+ART.plate+'</div><div class="name">醬料盤</div>';
+  $('oBag').innerHTML='<div class="bagWrap">'+ART.bagEmpty+'</div><div class="name">紙袋</div>';
+  $('hMoney').innerHTML=ART.coin+'$0';
+  $('hLife').innerHTML=('<span style="color:#f47a8a">'+ART.heart+'</span>').repeat(3);
+}
+
+/* ---------- 拖曳 ---------- */
+function targetAt(x,y){const el=document.elementFromPoint(x,y);const t=el&&el.closest('[data-drop]');return t?t.dataset.drop:null;}
+function cleanupDrag(){
+  if(drag&&drag.g)drag.g.remove();
+  document.querySelectorAll('.hot').forEach(e=>e.classList.remove('hot'));
+  drag=null;
+}
+document.addEventListener('pointerdown',e=>{
+  if(!S||S.over||drag)return;
+  const el=e.target.closest('[data-src]');if(!el)return;
+  e.preventDefault();
+  drag={src:el.dataset.src,el:el,x:e.clientX,y:e.clientY,moved:false,g:null};
+});
+document.addEventListener('pointermove',e=>{
+  if(!drag)return;
+  if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>8){
+    drag.moved=true;
+    const r=drag.el.getBoundingClientRect(),g=drag.el.cloneNode(true);
+    g.removeAttribute('data-src');g.removeAttribute('id');g.classList.add('ghost');g.style.width=(r.width/SCALE)+'px';g.style.height=(r.height/SCALE)+'px';
+    document.body.appendChild(g);drag.g=g;drag.w=r.width;drag.h=r.height;
+  }
+  if(drag.g){
+    drag.g.style.transform='translate('+(e.clientX-drag.w/2)+'px,'+(e.clientY-drag.h/2)+'px) scale('+SCALE+')';
+    document.querySelectorAll('.hot').forEach(x=>x.classList.remove('hot'));
+    const el=document.elementFromPoint(e.clientX,e.clientY),t=el&&el.closest('[data-drop]');
+    if(t)t.classList.add('hot');
+  }
+});
+document.addEventListener('pointerup',e=>{
+  if(!drag)return;
+  const d=drag,tg=d.moved?targetAt(e.clientX,e.clientY):null;
+  cleanupDrag();
+  if(!S||S.over)return;
+  if(!d.moved){
+    if(d.src.indexOf('pan:')===0){const p=S.pan[+d.src.slice(4)];if(p)p.down^=1;} /* 點擊翻面 */
+  }else drop(d.src,tg);
+  render();
+});
+document.addEventListener('pointercancel',cleanupDrag);
+document.addEventListener('contextmenu',e=>e.preventDefault());
+
+/* ---------- 禁止縮放（雙擊、雙指、Ctrl+滾輪、Ctrl+加減） ---------- */
+let lastTouchEnd=0;
+document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastTouchEnd<=350)e.preventDefault();lastTouchEnd=n;},{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale!==undefined&&e.scale!==1))e.preventDefault();},{passive:false});
+document.addEventListener('touchstart',e=>{if(e.touches.length>1)e.preventDefault();},{passive:false});
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
+document.addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault();},{passive:false});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&['+','-','=','_','0'].includes(e.key))e.preventDefault();});
+
+/* ---------- 版面縮放：整個畫面等比例縮放，下方工作台比例固定 ---------- */
+const DESIGN_W=390,MIN_H=758; /* 6+36+6 + 3+店面最少230+櫃台31+工作台437+3 + 6 */
+let SCALE=1;
+function fit(){
+  const vw=window.innerWidth,vh=window.innerHeight;
+  SCALE=Math.min(vw/DESIGN_W,vh/MIN_H);
+  const app=$('app');
+  app.style.setProperty('--s',SCALE);
+  app.style.setProperty('--h',(vh/SCALE)+'px');
+}
+fit();
+window.addEventListener('resize',fit);
+window.addEventListener('orientationchange',()=>setTimeout(fit,200));
+
+function discard(p){const c=p.egg?15:10;S.money-=c;toast('丟棄 -$'+c);}
+function drop(src,tg){
+  const k=src.split(':')[0],i=+src.split(':')[1];
+  if(!tg)return;
+  if(k==='dough'||k==='egg'){
+    const m=/^pan(\d)$/.exec(tg);if(!m)return;
+    const s=+m[1],p=S.pan[s];
+    if(k==='dough'){if(p)return toast('這個鍋子已經有餅了');S.pan[s]={c:[0,0],down:0,egg:false,soy:false,chili:false};}
+    else{if(!p)return toast('先放麵團再加蛋');if(p.egg)return toast('已經加過蛋了');p.egg=true;}
+    return;
+  }
+  if(k==='soy'||k==='chili'){
+    if(tg!=='sauce')return;
+    if(!S.sauce)return toast('先把煎好的餅放到醬料盤');
+    S.sauce[k]=true;return;
+  }
+  const p=k==='pan'?S.pan[i]:k==='sauce'?S.sauce:S.bag;
+  if(!p)return;
+  if(tg==='trash'){
+    if(k==='pan')S.pan[i]=null;else if(k==='sauce')S.sauce=null;else S.bag=null;
+    discard(p);return;
+  }
+  if(k==='pan'&&tg==='sauce'){
+    if(S.sauce)return toast('醬料盤上已經有餅了');
+    if(burnt(p))return toast('燒焦了，丟進垃圾桶吧');
+    if(!ready(p))return toast('兩面都要煎熟（綠色區）');
+    S.sauce=p;S.pan[i]=null;return;
+  }
+  if(k==='sauce'&&tg==='bag'){
+    if(S.bag)return toast('袋子裡已經有一份了');
+    S.bag=p;S.sauce=null;return;
+  }
+  if(k==='bag'&&/^cust\d$/.test(tg)){
+    const c=S.cust[+tg[4]];
+    if(!c||c.st!=='wait')return;
+    if(p.egg===c.egg&&p.chili===c.spicy&&(c.spicy||p.soy)){
+      const g=p.egg?40:30,tip=c.rich?50:0;S.money+=g+tip;S.served++;c.st='happy';c.tm=.8;S.bag=null;toast('+$'+g+(tip?' ＋小費 $'+tip:''));
+    }else toast('這跟客人點的不一樣喔');
+  }
+}
+
+/* ---------- 按鈕 ---------- */
+drawStatic();
+$('go').onclick=start;
+$('again').onclick=()=>{$('endCard').classList.add('hidden');$('startCard').classList.remove('hidden');showBest();};
+showBest();
+})();
+</script>
+</body>
+</html>
