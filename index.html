@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#fff5e8">
 <title>中原玫瑰金蔥油餅</title>
+<script data-goatcounter="https://onepoint.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet">
@@ -120,6 +121,8 @@ button{font-family:var(--font);cursor:pointer;border:none;color:var(--ink)}
 .card2 h2{font-weight:normal;text-align:center}
 .card2 p{font-size:13.5px;line-height:1.65}
 .hidden{display:none!important}
+.players{display:none;align-self:center;background:#fff6ea;border-radius:12px;padding:4px 14px;font-size:13px;color:#8a6a55;box-shadow:0 2px 0 var(--line)}
+.players b{font-weight:normal;color:var(--orange-d);font-size:16px;margin:0 3px}
 .btn{font-size:18px;padding:12px 16px;border-radius:16px;background:var(--green);color:#fff;box-shadow:0 4px 0 var(--green-d)}
 .btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--green-d)}
 .best{background:#fff6ea;border-radius:14px;padding:10px 12px;font-size:15px;display:flex;justify-content:space-between;align-items:center}
@@ -194,6 +197,7 @@ button{font-family:var(--font);cursor:pointer;border:none;color:var(--ink)}
 <div id="ov">
   <div class="card2" id="startCard">
     <h1 style="font-size:25px;letter-spacing:1px"><span id="logo"></span>中原玫瑰金蔥油餅</h1>
+    <div class="players" id="players"></div>
     <p>客人會點一份蔥油餅：有/無加蛋、辣/不辣。不辣的塗醬油就好；要辣的一定要加辣椒，醬油可加可不加。兩面都煎到金黃（綠色區）才算熟，煎過頭（紅色區）就焦了。</p>
     <p>蔥油餅 $30、加蛋 $40。丟棄 -$10、丟棄加蛋 -$15。3 位客人氣走就收攤。賺越多，客人越沒耐心。</p>
     <p>偶爾會出現戴皇冠的富婆：耐心只有一般客人的 2/3，但完成她的餐點可多拿 $50 小費。</p>
@@ -301,7 +305,10 @@ function col(p){
 }
 
 /* ---------- 遊戲流程 ---------- */
+/* 遊玩人數統計（GoatCounter）：沒載入成功也不影響遊戲 */
+function gc(path,title){try{if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:'scallion-pancake-game/'+path,title:title,event:true});}catch(e){}}
 function start(){
+  gc('play','蔥油餅：開始遊玩');
   S={money:0,lost:0,served:0,t:0,pan:[null,null],sauce:null,bag:null,cust:[null,null,null],target:1,spawnAt:.6,nid:0,over:false};
   sig={};
   $('ov').classList.add('hidden');
@@ -519,6 +526,18 @@ drawStatic();
 $('go').onclick=start;
 $('again').onclick=()=>{$('endCard').classList.add('hidden');$('startCard').classList.remove('hidden');showBest();};
 showBest();
+/* 顯示玩過的次數（GoatCounter 公開計數；後台需開啟 Allow adding visitor counts；結果最多延遲約 4 小時） */
+(function showPlayers(){
+  const base='https://onepoint.goatcounter.com/counter/';
+  const tryPath=(paths)=>{
+    if(!paths.length)return;
+    fetch(base+encodeURIComponent(paths[0])+'.json').then(r=>{if(!r.ok)throw 0;return r.json();})
+      .then(d=>{if(!d||!d.count)throw 0;const el=$('players');el.innerHTML='累計<b>'+d.count+'</b>間蔥油餅店開始營業';el.style.display='inline-block';})
+      .catch(()=>tryPath(paths.slice(1)));
+  };
+  // 先找「開始遊玩」事件；還沒有資料時，改顯示這個網頁的造訪人數
+  try{tryPath(['scallion-pancake-game/play','/scallion-pancake-game/play',location.pathname]);}catch(e){}
+})();
 })();
 </script>
 </body>
