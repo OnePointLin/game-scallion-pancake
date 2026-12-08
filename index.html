@@ -136,6 +136,11 @@ button{font-family:var(--font);cursor:pointer;border:none;color:var(--ink)}
 .row{display:flex;gap:8px}
 #final{font-size:44px;color:var(--orange-d);text-align:center}
 .note2{font-size:11.5px;color:var(--soft);text-align:center}
+.sbtn{width:36px;height:36px;flex:0 0 36px;display:flex;align-items:center;justify-content:center;background:var(--card);border:2.5px solid var(--line);border-radius:13px;box-shadow:0 3px 0 #f0d9bd;padding:0}
+.sbtn svg{width:20px;height:20px}
+.sbtn.off{background:#f3ebe1}
+.sndrow{display:flex;gap:8px;justify-content:center}
+.ver{font-size:10.5px;color:#c4b2a0;text-align:center;margin-top:-2px}
 </style>
 </head>
 <body>
@@ -144,6 +149,8 @@ button{font-family:var(--font);cursor:pointer;border:none;color:var(--ink)}
     <div class="chip" id="hMoney"></div>
     <div class="chip" id="hLife"></div>
     <div class="chip grow"><span class="lbl">出餐</span><span id="hServed">0</span></div>
+    <button class="sbtn" data-snd="music" aria-label="背景音樂"></button>
+    <button class="sbtn" data-snd="sfx" aria-label="音效"></button>
   </div>
 
   <div id="scene">
@@ -203,6 +210,8 @@ button{font-family:var(--font);cursor:pointer;border:none;color:var(--ink)}
     <p>偶爾會出現戴皇冠的富婆：耐心只有一般客人的 2/3，但完成她的餐點可多拿 $50 小費。</p>
     <div class="best"><span>最高紀錄</span><b id="best1">--</b></div>
     <button class="btn" id="go">開始營業</button>
+    <div class="sndrow"><button class="sbtn" data-snd="music" aria-label="背景音樂"></button><button class="sbtn" data-snd="sfx" aria-label="音效"></button></div>
+    <div class="ver">v2026.12.09 06:43</div>
   </div>
   <div class="card2 hidden" id="endCard">
     <h2 style="font-size:24px">收攤了！</h2>
@@ -312,10 +321,12 @@ function start(){
   S={money:0,lost:0,served:0,t:0,pan:[null,null],sauce:null,bag:null,cust:[null,null,null],target:1,spawnAt:.6,nid:0,over:false};
   sig={};
   $('ov').classList.add('hidden');
+  unlockAudio();sfx.open();setMusic('game');
   last=performance.now();clearInterval(timer);timer=setInterval(step,100);render();
 }
 function over(){
   S.over=true;clearInterval(timer);cleanupDrag();
+  setSizzle(0);setMusic('menu');
   $('startCard').classList.add('hidden');$('endCard').classList.remove('hidden');$('ov').classList.remove('hidden');
   const prev=getBest(),isNew=prev===null||S.money>prev;
   if(isNew)setBest(S.money);
@@ -323,16 +334,22 @@ function over(){
   $('rServed').textContent=S.served;
   $('rBest').textContent='$'+(isNew?S.money:prev);
   const nr=$('newRec');nr.classList.add('hidden');
-  if(isNew&&(prev!==null||S.money>0)){void nr.offsetWidth;nr.classList.remove('hidden');}
+  if(isNew&&(prev!==null||S.money>0)){void nr.offsetWidth;nr.classList.remove('hidden');sfx.record();}else sfx.over();
 }
 function step(){
   const n=performance.now(),dt=Math.min(.25,(n-last)/1000);last=n;
   if(!S||S.over)return;
   S.t+=dt;
   S.pan.forEach(p=>{if(p)p.c[p.down]+=dt;});
+  S.pan.forEach(p=>{ /* 兩面剛煎熟、剛燒焦時提示音 */
+    if(!p)return;
+    if(!p.sndReady&&ready(p)){p.sndReady=1;sfx.ready();}
+    if(!p.sndBurn&&burnt(p)){p.sndBurn=1;sfx.burn();}
+  });
+  setSizzle(S.pan.filter(Boolean).length);
   S.cust.forEach((c,i)=>{
     if(!c)return;
-    if(c.st==='wait'){c.pat-=dt;if(c.pat<=0){c.st='angry';c.tm=1;S.lost++;toast('客人氣走了！');}}
+    if(c.st==='wait'){c.pat-=dt;if(c.pat<=0){c.st='angry';c.tm=1;S.lost++;toast('客人氣走了！');sfx.angry();}}
     else{c.tm-=dt;if(c.tm<=0)S.cust[i]=null;}
   });
   if(S.lost>=3){render();over();return;}
@@ -344,7 +361,7 @@ function step(){
     const rich=Math.random()<.15&&!S.cust.some(x=>x&&x.rich&&x.st==='wait'); /* 富婆：隨機出現，同時最多一位 */
     const mx=Math.max(10,45-S.money*0.03)*(rich?2/3:1); /* 賺越多，耐心越低；富婆只有 2/3 */
     S.cust[i]={id:++S.nid,egg:Math.random()<.5,spicy:Math.random()<.5,max:mx,pat:mx,st:'wait',tm:0,rich:rich,p:rich?'rich':rnd(0,PEOPLE-1)};
-    if(rich)toast('富婆來了！耐心很短，完成可得 $50 小費',2500);
+    if(rich){toast('富婆來了！耐心很短，完成可得 $50 小費',2500);sfx.rich();}else sfx.bell();
     S.target=rnd(1,3);S.spawnAt=S.t+rnd(3,6);
   }
   render();
@@ -415,6 +432,132 @@ function drawStatic(){
   $('hLife').innerHTML=('<span style="color:#f47a8a">'+ART.heart+'</span>').repeat(3);
 }
 
+/* ---------- 聲音：背景音樂與音效（Web Audio 合成，不用音檔） ---------- */
+const AUDIO_KEY='scallion-pancake-audio';
+let audioPref={music:true,sfx:true};
+try{const a=JSON.parse(localStorage.getItem(AUDIO_KEY));if(a)audioPref=Object.assign(audioPref,a);}catch(e){}
+function saveAudio(){try{localStorage.setItem(AUDIO_KEY,JSON.stringify(audioPref));}catch(e){}}
+let AC=null,MB=null,SB=null,sizzle=null;
+function unlockAudio(){
+  try{
+    if(!AC){
+      AC=new (window.AudioContext||window.webkitAudioContext)();
+      const comp=AC.createDynamicsCompressor();comp.connect(AC.destination);
+      MB=AC.createGain();MB.gain.value=0;MB.connect(comp);
+      SB=AC.createGain();SB.gain.value=audioPref.sfx?1:0;SB.connect(comp);
+      makeSizzle();
+    }
+    if(AC.state==='suspended')AC.resume();
+    musicSync();
+  }catch(e){}
+}
+document.addEventListener('pointerdown',unlockAudio,true);
+document.addEventListener('visibilitychange',()=>{if(!AC)return;if(document.hidden)AC.suspend();else AC.resume();});
+const mtof=m=>440*Math.pow(2,(m-69)/12);
+function tone(f,dur,type,vol,delay,slide,bus){
+  if(!AC)return;
+  const t=AC.currentTime+(delay||0),o=AC.createOscillator(),g=AC.createGain();
+  o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+dur);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol||.1,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g);g.connect(bus||SB);o.start(t);o.stop(t+dur+.05);
+}
+let NOISE=null;
+function noiseBuf(){if(!NOISE){const n=AC.sampleRate*2;NOISE=AC.createBuffer(1,n,AC.sampleRate);const d=NOISE.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;}return NOISE;}
+function noise(dur,vol,freq,type,delay,bus){
+  if(!AC)return;
+  const t=AC.currentTime+(delay||0),src=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();
+  src.buffer=noiseBuf();f.type=type||'bandpass';f.frequency.value=freq||2000;f.Q.value=type==='bandpass'?1.2:.7;
+  g.gain.setValueAtTime(vol||.1,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  src.connect(f);f.connect(g);g.connect(bus||SB);src.start(t,Math.random()*.5);src.stop(t+dur+.02);
+}
+/* 煎餅的滋滋聲：鍋子上有餅就一直響，餅越多越大聲 */
+function makeSizzle(){ /* 穩定的長音：濾過的白噪音，不加起伏 */
+  const src=AC.createBufferSource();src.buffer=noiseBuf();src.loop=true;
+  const hp=AC.createBiquadFilter();hp.type='highpass';hp.frequency.value=3200;
+  const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=9000;
+  const g=AC.createGain();g.gain.value=0;
+  src.connect(hp);hp.connect(lp);lp.connect(g);g.connect(SB);src.start();
+  sizzle=g;
+}
+function setSizzle(n){if(!AC||!sizzle)return;sizzle.gain.setTargetAtTime(n?.007+n*.006:0,AC.currentTime,.3);}
+const sfx={
+  pick(){tone(620,.07,'triangle',.08,0,880);},
+  plop(){tone(180,.16,'sine',.11,0,90);noise(.35,.025,4500,'highpass',.03);},
+  crack(){noise(.04,.25,3000,'bandpass');noise(.05,.18,2200,'bandpass',.05);tone(300,.12,'sine',.12,.08,160);},
+  flip(){noise(.16,.09,1400,'bandpass');tone(220,.1,'sine',.2,.12,120);noise(.2,.05,5000,'highpass',.13);},
+  place(){tone(1760,.18,'sine',.09);tone(2640,.14,'sine',.05,.01);},
+  brush(){noise(.22,.12,2400,'bandpass');noise(.2,.08,3200,'bandpass',.12);},
+  paper(){for(let i=0;i<4;i++)noise(.05,.11,2600+i*500,'bandpass',i*.05);},
+  coin(){tone(1568,.1,'square',.05);tone(2093,.28,'triangle',.11,.08);},
+  tip(){[1319,1568,2093,2637].forEach((f,i)=>tone(f,.22,'triangle',.08,.1+i*.07));},
+  wrong(){tone(330,.14,'square',.06);tone(247,.22,'square',.06,.13);},
+  nope(){tone(260,.12,'triangle',.1,0,200);},
+  trash(){tone(520,.25,'square',.035);tone(780,.2,'triangle',.05,.01);noise(.12,.12,900,'bandpass');},
+  bell(){tone(1175,.5,'sine',.09);tone(880,.7,'sine',.08,.18);},
+  rich(){[1047,1319,1568,2093,2637].forEach((f,i)=>tone(f,.3,'triangle',.07,i*.06));},
+  ready(){tone(1319,.12,'sine',.1);tone(1760,.2,'sine',.09,.1);},
+  burn(){noise(.5,.12,6000,'highpass');tone(200,.25,'sawtooth',.03,0,120);},
+  angry(){tone(392,.18,'sawtooth',.05,0,330);tone(294,.32,'sawtooth',.05,.17,220);},
+  open(){[523,659,784,1047].forEach((f,i)=>tone(f,.2,'triangle',.1,i*.09));},
+  over(){[784,659,523,392].forEach((f,i)=>tone(f,.3,'triangle',.1,i*.16));},
+  record(){[523,659,784,1047,784,1047,1319].forEach((f,i)=>tone(f,.24,'triangle',.11,.5+i*.11));},
+  click(){tone(880,.06,'triangle',.08);}
+};
+/* 背景音樂：輕快的小吃攤小調，主選單慢一點、營業中快一點 */
+const MEL=[76,0,79,76,74,72,74,0, 72,0,69,72,74,0,76,0, 77,0,76,74,72,0,69,0, 74,74,0,71,74,0,79,0,
+           76,0,79,81,79,76,74,0, 72,74,76,0,79,0,76,0, 74,0,77,76,74,72,69,0, 71,0,74,0,72,0,0,0];
+const BASS=[48,45,41,43,48,45,50,43];
+const CHORD=[[60,64,67],[57,60,64],[57,60,65],[55,59,62],[60,64,67],[57,60,64],[57,62,65],[55,59,62]];
+const music={want:'menu',mode:null,playing:false,step:0,nextT:0,timer:null,bpm:100};
+function mNote(m,t,d,type,vol){
+  const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=mtof(m);
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  o.connect(g);g.connect(MB);o.start(t);o.stop(t+d+.05);
+}
+function playStep(i,t){
+  const e=60/music.bpm/2,bar=Math.floor(i/8),k=i%8,m=MEL[i],game=music.mode==='game';
+  if(m){mNote(m,t,e*1.4,'triangle',.3);mNote(m+12,t,e*.7,'sine',.06);}
+  if(k===0||k===4)mNote(BASS[bar]+(k===4?7:0),t,e*1.6,'sine',.42);
+  if(k===2||k===6)CHORD[bar].forEach((c,j)=>mNote(c,t+j*.012,e*.8,game?'square':'sine',game?.025:.06));
+  if(game){
+    if(k===0||k===4){const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(45,t+.12);
+      g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.0001,t+.14);o.connect(g);g.connect(MB);o.start(t);o.stop(t+.16);}
+    noise(.03,k%2?.03:.05,8000,'highpass',t-AC.currentTime,MB);
+  }
+}
+function scheduler(){
+  if(!AC)return;
+  const now=AC.currentTime;
+  if(music.nextT<now-.2)music.nextT=now+.05; /* 分頁凍結後不要一次補播 */
+  while(music.nextT<now+.12){playStep(music.step,music.nextT);music.nextT+=60/music.bpm/2;music.step=(music.step+1)%MEL.length;}
+}
+function musicSync(){
+  if(!AC)return;
+  const on=audioPref.music&&music.want!=='off',t=AC.currentTime;
+  MB.gain.cancelScheduledValues(t);MB.gain.setTargetAtTime(on?.32:0,t,.2);
+  if(on){
+    if(music.mode!==music.want){music.mode=music.want;music.bpm=music.want==='game'?128:100;}
+    if(!music.playing){music.playing=true;music.step=0;music.nextT=t+.08;music.timer=setInterval(scheduler,25);}
+  }else if(music.playing){
+    setTimeout(()=>{if(!(audioPref.music&&music.want!=='off')&&music.playing){clearInterval(music.timer);music.playing=false;}},800);
+  }
+}
+function setMusic(w){music.want=w;musicSync();}
+/* 音樂、音效開關 */
+const ICO={
+  music:on=>'<svg viewBox="0 0 24 24"><path d="M9 17 V5 L19 3 V15" fill="none" stroke="#c9603f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="6.5" cy="17.5" rx="3.2" ry="2.6" fill="#c9603f"/><ellipse cx="16.5" cy="15.5" rx="3.2" ry="2.6" fill="#c9603f"/>'+(on?'':'<path d="M3 3 L21 21" stroke="#9c8572" stroke-width="2.6" stroke-linecap="round"/>')+'</svg>',
+  sfx:on=>'<svg viewBox="0 0 24 24"><path d="M3 9 H7 L12 4.5 V19.5 L7 15 H3Z" fill="#c9603f"/>'+(on?'<path d="M15.5 8.5 Q18 12 15.5 15.5 M18 6 Q22.5 12 18 18" fill="none" stroke="#c9603f" stroke-width="2.2" stroke-linecap="round"/>':'<path d="M15.5 9 L21 15 M21 9 L15.5 15" stroke="#9c8572" stroke-width="2.4" stroke-linecap="round"/>')+'</svg>'
+};
+function refreshSnd(){document.querySelectorAll('.sbtn').forEach(b=>{const k=b.dataset.snd,on=audioPref[k];b.innerHTML=ICO[k](on);b.classList.toggle('off',!on);});}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.sbtn');if(!b)return;
+  const k=b.dataset.snd;audioPref[k]=!audioPref[k];saveAudio();refreshSnd();unlockAudio();
+  if(k==='sfx'&&SB){SB.gain.setTargetAtTime(audioPref.sfx?1:0,AC.currentTime,.05);if(audioPref.sfx)sfx.click();}
+  musicSync();
+  toast((k==='music'?'背景音樂：':'音效：')+(audioPref[k]?'開':'關'));
+});
+function warn(m){toast(m);sfx.nope();}
+
 /* ---------- 拖曳 ---------- */
 function targetAt(x,y){const el=document.elementFromPoint(x,y);const t=el&&el.closest('[data-drop]');return t?t.dataset.drop:null;}
 function cleanupDrag(){
@@ -434,7 +577,7 @@ document.addEventListener('pointermove',e=>{
     drag.moved=true;
     const r=drag.el.getBoundingClientRect(),g=drag.el.cloneNode(true);
     g.removeAttribute('data-src');g.removeAttribute('id');g.classList.add('ghost');g.style.width=(r.width/SCALE)+'px';g.style.height=(r.height/SCALE)+'px';
-    document.body.appendChild(g);drag.g=g;drag.w=r.width;drag.h=r.height;
+    document.body.appendChild(g);drag.g=g;drag.w=r.width;drag.h=r.height;sfx.pick();
   }
   if(drag.g){
     drag.g.style.transform='translate('+(e.clientX-drag.w/2)+'px,'+(e.clientY-drag.h/2)+'px) scale('+SCALE+')';
@@ -449,7 +592,7 @@ document.addEventListener('pointerup',e=>{
   cleanupDrag();
   if(!S||S.over)return;
   if(!d.moved){
-    if(d.src.indexOf('pan:')===0){const p=S.pan[+d.src.slice(4)];if(p)p.down^=1;} /* 點擊翻面 */
+    if(d.src.indexOf('pan:')===0){const p=S.pan[+d.src.slice(4)];if(p){p.down^=1;sfx.flip();}} /* 點擊翻面 */
   }else drop(d.src,tg);
   render();
 });
@@ -487,44 +630,45 @@ function drop(src,tg){
   if(k==='dough'||k==='egg'){
     const m=/^pan(\d)$/.exec(tg);if(!m)return;
     const s=+m[1],p=S.pan[s];
-    if(k==='dough'){if(p)return toast('這個鍋子已經有餅了');S.pan[s]={c:[0,0],down:0,egg:false,soy:false,chili:false};}
-    else{if(!p)return toast('先放麵團再加蛋');if(p.egg)return toast('已經加過蛋了');p.egg=true;}
+    if(k==='dough'){if(p)return warn('這個鍋子已經有餅了');S.pan[s]={c:[0,0],down:0,egg:false,soy:false,chili:false};sfx.plop();}
+    else{if(!p)return warn('先放麵團再加蛋');if(p.egg)return warn('已經加過蛋了');p.egg=true;sfx.crack();}
     return;
   }
   if(k==='soy'||k==='chili'){
     if(tg!=='sauce')return;
-    if(!S.sauce)return toast('先把煎好的餅放到醬料盤');
-    S.sauce[k]=true;return;
+    if(!S.sauce)return warn('先把煎好的餅放到醬料盤');
+    S.sauce[k]=true;sfx.brush();return;
   }
   const p=k==='pan'?S.pan[i]:k==='sauce'?S.sauce:S.bag;
   if(!p)return;
   if(tg==='trash'){
     if(k==='pan')S.pan[i]=null;else if(k==='sauce')S.sauce=null;else S.bag=null;
-    discard(p);return;
+    discard(p);sfx.trash();return;
   }
   if(k==='pan'&&tg==='sauce'){
-    if(S.sauce)return toast('醬料盤上已經有餅了');
-    if(burnt(p))return toast('燒焦了，丟進垃圾桶吧');
-    if(!ready(p))return toast('兩面都要煎熟（綠色區）');
-    S.sauce=p;S.pan[i]=null;return;
+    if(S.sauce)return warn('醬料盤上已經有餅了');
+    if(burnt(p))return warn('燒焦了，丟進垃圾桶吧');
+    if(!ready(p))return warn('兩面都要煎熟（綠色區）');
+    S.sauce=p;S.pan[i]=null;sfx.place();return;
   }
   if(k==='sauce'&&tg==='bag'){
-    if(S.bag)return toast('袋子裡已經有一份了');
-    S.bag=p;S.sauce=null;return;
+    if(S.bag)return warn('袋子裡已經有一份了');
+    S.bag=p;S.sauce=null;sfx.paper();return;
   }
   if(k==='bag'&&/^cust\d$/.test(tg)){
     const c=S.cust[+tg[4]];
     if(!c||c.st!=='wait')return;
     if(p.egg===c.egg&&p.chili===c.spicy&&(c.spicy||p.soy)){
-      const g=p.egg?40:30,tip=c.rich?50:0;S.money+=g+tip;S.served++;c.st='happy';c.tm=.8;S.bag=null;toast('+$'+g+(tip?' ＋小費 $'+tip:''));
-    }else toast('這跟客人點的不一樣喔');
+      const g=p.egg?40:30,tip=c.rich?50:0;S.money+=g+tip;S.served++;c.st='happy';c.tm=.8;S.bag=null;toast('+$'+g+(tip?' ＋小費 $'+tip:''));sfx.coin();if(tip)sfx.tip();
+    }else{toast('這跟客人點的不一樣喔');sfx.wrong();}
   }
 }
 
 /* ---------- 按鈕 ---------- */
 drawStatic();
+refreshSnd();
 $('go').onclick=start;
-$('again').onclick=()=>{$('endCard').classList.add('hidden');$('startCard').classList.remove('hidden');showBest();};
+$('again').onclick=()=>{$('endCard').classList.add('hidden');$('startCard').classList.remove('hidden');showBest();sfx.click();};
 showBest();
 /* 顯示玩過的次數（GoatCounter 公開計數；後台需開啟 Allow adding visitor counts；結果最多延遲約 4 小時） */
 (function showPlayers(){
