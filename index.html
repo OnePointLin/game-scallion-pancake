@@ -211,7 +211,7 @@ button{font-family:var(--font);cursor:pointer;border:none;color:var(--ink)}
     <div class="best"><span>最高紀錄</span><b id="best1">--</b></div>
     <button class="btn" id="go">開始營業</button>
     <div class="sndrow"><button class="sbtn" data-snd="music" aria-label="背景音樂"></button><button class="sbtn" data-snd="sfx" aria-label="音效"></button></div>
-    <div class="ver">v2026.12.09 06:43</div>
+    <div class="ver">v2026.12.10 08:20</div>
   </div>
   <div class="card2 hidden" id="endCard">
     <h2 style="font-size:24px">收攤了！</h2>
@@ -441,6 +441,7 @@ let AC=null,MB=null,SB=null,sizzle=null;
 function unlockAudio(){
   try{
     if(!AC){
+      try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}
       AC=new (window.AudioContext||window.webkitAudioContext)();
       const comp=AC.createDynamicsCompressor();comp.connect(AC.destination);
       MB=AC.createGain();MB.gain.value=0;MB.connect(comp);
